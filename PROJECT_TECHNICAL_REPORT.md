@@ -859,7 +859,7 @@ boundary.
 ### Verification status and limitation
 
 - The code and tests were committed to the isolated security-hardening branch.
-- The test suite has not yet been executed in the user's local environment.
+- Five focused validator cases passed in an isolated Python harness using the same validator logic (allowed hosts, rejected protocols, rejected lookalike/private hosts, credentials/custom ports, and missing video paths). The repository's backend test suite has not yet been run in the user's environment.
 - This is an application-layer allowlist, not a complete network egress
   firewall. Production deployment should also restrict outbound network access
   where feasible. yt-dlp follows redirects and retrieves media from platform
