@@ -25,6 +25,8 @@ const App = () => {
   const hideNavbar =
     location.pathname.startsWith("/login") ||
     location.pathname.startsWith("/signup") ||
+    location.pathname.startsWith("/forgot-password") ||
+    location.pathname.startsWith("/reset-password") ||
     location.pathname.startsWith("/dashboard"); //||
   //location.pathname.startsWith("*");
 
