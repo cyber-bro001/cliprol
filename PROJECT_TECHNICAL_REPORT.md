@@ -730,3 +730,57 @@ Files changed: frontend/src/components/WhyCliprol.tsx; frontend/src/components/H
 Actual checks: 36 tests passed across six files. TypeScript, production build, and scoped lint passed. Focused tests cover preview asset identity, rapid advancement, clip/reason pairing, manual Next while paused, pausing midway through a transition, three persistent ready-to-share images, offscreen/tab visibility, and reduced motion. The build retains the application bundle warning at 507.13 kB. The previously reported full-project lint error in CliprolContext.tsx remains outside this scope.
 
 Headless Edge checked actual upcoming-media advancement under rapid clicks, matching podcast reason, center rotation, persistent ready-to-share image elements, completed viewing shells, reduced motion, existing FAQ/input/navigation regressions, and desktop/tablet/mobile/small-mobile layouts. Representative desktop/mobile screenshots were inspected; the final small-mobile preview check uses document clientWidth to account for the scrollbar. No runtime exceptions were observed. Captures are under frontend/node_modules/.cache/landing-review. No real-account authentication or live backend processing was performed. Stop for visual review.
+
+
+## 25. Backend Supabase credential separation and startup validation (2026-11-29)
+
+### Context and risk
+
+The backend previously assigned `SUPABASE_PUBLISHABLE_KEY` from the publishable
+environment variable, but silently fell back to `SUPABASE_SERVICE_ROLE_KEY`
+when the publishable variable was absent. This could cause request-scoped
+user clients to use privileged credentials and bypass the intended user-scoped
+authorization boundary. The earlier configuration review also found that the
+configured service-role variable had been populated with the same public key
+used by the frontend.
+
+### Changes made on the isolated security-hardening branch
+
+- Removed the publishable-key-to-service-role fallback.
+- Added startup validation for required `SUPABASE_URL`,
+  `SUPABASE_SERVICE_ROLE_KEY`, and `SUPABASE_PUBLISHABLE_KEY` variables.
+- Added checks that the two key values are not identical.
+- Added checks for modern Supabase key prefixes to reject a publishable key in
+  the service-role setting and a secret key in the publishable setting.
+- Kept the privileged module-level Supabase client for backend-only operations
+  and token verification. Request-scoped user clients continue to use the
+  publishable key plus the caller's access-token Authorization header.
+- Documented the backend environment variables and secret-handling rules in
+  `backend/README.md`.
+
+### Files changed
+
+- `backend/supabase_folder/supabase_client.py`
+- `backend/README.md`
+- `PROJECT_TECHNICAL_REPORT.md`
+
+### Verification status
+
+- GitHub accepted the source-file update on `codex/security-hardening`.
+- The branch was created from the then-current `dev` commit
+  `8e6ba3999f9ca213748b070951eaeca7f2b49ffc`; neither `main` nor `dev` was
+  modified.
+- Runtime startup, unit tests, and a live Supabase authentication/storage
+  request have not yet been executed in the user's environment. This change is
+  therefore recorded as implemented but awaiting local verification.
+- The environment must be corrected before startup: `SUPABASE_SERVICE_ROLE_KEY`
+  must contain the actual server-only service-role/secret key, and
+  `SUPABASE_PUBLISHABLE_KEY` must contain the separate public publishable/anon
+  key. Do not share either secret value in chat.
+
+### Audit register update
+
+- F-01 — service-role fallback: implementation hardened; local configuration
+  and runtime verification pending.
+- F-02 — backend environment validation: required-variable validation added;
+  URL/key validity against the live Supabase project remains to be verified.
