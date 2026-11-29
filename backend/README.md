@@ -22,6 +22,25 @@ python -m pip install -r backend/requirements.txt
 The requirements pin `yt-dlp[default]==2026.8.19`, including yt-dlp's default
 dependencies. The verified working setup used yt-dlp-ejs 0.8.0.
 
+## Backend environment
+
+The backend requires these variables in its environment (normally in
+`backend/.env` for local development):
+
+- `SUPABASE_URL` — the Supabase project URL.
+- `SUPABASE_SERVICE_ROLE_KEY` — the server-only service-role/secret key. Never
+  expose this value to the browser or commit it to Git.
+- `SUPABASE_PUBLISHABLE_KEY` — the public publishable/anon key used when
+  creating request-scoped clients that carry the authenticated user's JWT.
+
+The service-role and publishable keys must be separate credentials. The backend
+fails during startup if either is missing, if both values are identical, or if
+a modern publishable key is supplied as the service-role key. Do not copy the
+frontend's `VITE_SUPABASE_ANON_KEY` into `SUPABASE_SERVICE_ROLE_KEY`.
+
+Keep frontend variables in the frontend environment and backend secrets in the
+backend environment. Do not paste secret key values into logs, issues, or chat.
+
 ## Verify installation
 
 Run these commands in the same environment used to start the backend:
