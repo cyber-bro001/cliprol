@@ -870,3 +870,60 @@ boundary.
 
 - F-05 — backend URL validation / SSRF boundary: application-layer allowlist
   implemented; tests and deployment egress controls remain to be verified.
+
+
+## 28. Extensible video-source registry (2026-11-29)
+
+### Design correction
+
+The first F-05 implementation embedded YouTube hostnames directly in the
+validator. That closed the immediate API validation gap but coupled generic URL
+safety rules to one provider and would require editing the validator for each
+new platform. The owner clarified that Cliprol must be able to expand beyond
+YouTube and other URL-based video sources.
+
+### Revised design
+
+- Moved provider identity into `backend/downloader/sources.py`.
+- Introduced a `VideoSource` registry entry containing a stable provider key
+  and its explicitly approved hostnames.
+- Changed `url_validation.py` to apply provider-agnostic URL safety checks and
+  resolve the hostname through the registry.
+- Added a test that injects a future provider entry and proves the validator
+  accepts it without changing validator logic.
+- Kept YouTube as the only currently enabled provider. A provider must be
+  explicitly registered before its URLs are accepted.
+
+### Important boundary
+
+Registering a provider makes its URLs eligible for the processing pipeline; it
+does not prove that the current yt-dlp extractor supports every provider or
+that the provider's terms permit downloading. Before enabling another provider,
+verify extractor support, URL patterns, authentication requirements, redirects,
+media formats, and legal/terms constraints. If a provider needs different
+download behavior, add a provider-specific downloader adapter behind the same
+source registry rather than adding branches to the API route.
+
+The hostname registry is an application-level SSRF control, not a complete
+network egress firewall. Redirect targets and CDN requests still require
+careful handling and deployment-level outbound network restrictions.
+
+### Files changed
+
+- `backend/downloader/sources.py` (new)
+- `backend/downloader/url_validation.py`
+- `backend/tests/test_url_validation.py`
+- `PROJECT_TECHNICAL_REPORT.md`
+- `backend/README.md`
+
+### Verification status
+
+- Added a focused test for future-provider registration alongside existing
+  malformed URL, unsupported host, credentials, protocol, and port cases.
+- The complete repository test suite has not yet been run.
+
+### Audit register update
+
+- F-05 — backend URL validation / SSRF boundary: generic validation now uses a
+  provider registry; YouTube remains the only enabled source; tests and
+  deployment egress controls remain to be verified.
