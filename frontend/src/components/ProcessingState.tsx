@@ -57,7 +57,7 @@ const ProcessingState = ({ currentStage, stages }: ProcessingStateProps) => {
         </div>
 
         <p className="mt-10 text-center text-sm text-[var(--color-text-muted)] sm:mt-14">
-          This usually takes less than a minute.
+          Processing time depends on the video length and source. You can leave this page open while Cliprol works.
         </p>
       </div>
     </section>
