@@ -84,7 +84,12 @@ async def process_upload(
     authorization: str = Header(...),
 ):
     project_id = str(project_id)
-    user, client = authorize_processing_project(authorization, project_id)
+    try:
+        user, client = authorize_processing_project(authorization, project_id)
+    except HTTPException:
+        if file is not None:
+            await file.close()
+        raise
 
     # Reject input only after ownership is verified, then close the project
     # lifecycle so an invalid upload cannot remain stuck in "processing".
