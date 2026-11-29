@@ -61,3 +61,12 @@ backend environment to override the limit. Requests with an oversized declared
 `Content-Length` are rejected before multipart parsing; the parsed file size is
 also checked before processing. Configure the hosting proxy with a matching
 body-size limit so requests without `Content-Length` are bounded during upload.
+
+
+## Remote video URL validation
+
+The backend independently validates URL submissions. The current supported
+hosts are `youtube.com`, `www.youtube.com`, `m.youtube.com`, and
+`youtu.be`; only HTTP(S) links are accepted. Other hosts, embedded URL
+credentials, nonstandard ports, and links without a video path are rejected.
+This server-side check is required even though the frontend validates input.
