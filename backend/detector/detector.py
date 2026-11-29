@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import time
@@ -55,7 +56,6 @@ async def detect_moments_with_progress(video_path):
                 f"Gemini did not finish processing the video within "
                 f"{FILE_PROCESSING_TIMEOUT_SECONDS:g} seconds"
             )
-        import asyncio
         await asyncio.sleep(5)
         video_file = await run_blocking(client.files.get, name=video_file.name)
         now = time.perf_counter()
