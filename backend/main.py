@@ -2,9 +2,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from routes.processing import MAX_UPLOAD_BYTES, router as processing_route
+from routes.processing import router as processing_route
 from routes.clips import router as clips_route
 from routes.projects import router as projects_route
+from settings import settings
 
 app = FastAPI()
 
@@ -18,19 +19,14 @@ async def limit_video_upload_size(request, call_next):
                 request_size = int(content_length)
             except ValueError:
                 return JSONResponse({"detail": "Invalid Content-Length."}, status_code=400)
-            if request_size > MAX_UPLOAD_BYTES:
+            if request_size > settings.max_upload_bytes:
                 return JSONResponse({"detail": "Uploaded video exceeds the size limit."}, status_code=413)
     return await call_next(request)
 
-origins = [
-    "http://localhost:5173",
-    "http://192.168.93.241:5173",
-    "http://192.168.0.99:5173",
-]
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=list(settings.cors_origins),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
