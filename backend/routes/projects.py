@@ -69,8 +69,8 @@ def delete_project(project_id: UUID, authorization: str = Header(default='')):
             if not rows:
                 # Identical response for foreign and absent IDs; no deletion.
                 raise HTTPException(404, 'Project not found or unavailable.', headers=NO_STORE)
-            if rows[0]['status'] != 'done':
-                raise HTTPException(409, 'Only completed projects can be deleted here.', headers=NO_STORE)
+            if rows[0]['status'] == 'processing':
+                raise HTTPException(409, 'A project that is still processing cannot be deleted.', headers=NO_STORE)
             cleanup_project(user.id, project_id, client=client)
     except HTTPException:
         raise
