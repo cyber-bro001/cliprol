@@ -1,13 +1,14 @@
-import json
 import logging
 import os
 import time
+
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from moviepy import VideoFileClip
-import asyncio
+
 from services.blocking import run_blocking
+from detector.moment_validation import parse_moments
 
 load_dotenv()
 
@@ -23,7 +24,7 @@ async def detect_moments_with_progress(video_path):
 
     Yields tuples:
         ("progress", message) - a progress message to forward to the client
-        ("result", moments)   - the final detected moments
+        ("result", moments)   - the validated final detected moments
     """
     client = genai.Client(
         api_key=GEMINI,
@@ -54,6 +55,7 @@ async def detect_moments_with_progress(video_path):
                 f"Gemini did not finish processing the video within "
                 f"{FILE_PROCESSING_TIMEOUT_SECONDS:g} seconds"
             )
+        import asyncio
         await asyncio.sleep(5)
         video_file = await run_blocking(client.files.get, name=video_file.name)
         now = time.perf_counter()
@@ -64,7 +66,6 @@ async def detect_moments_with_progress(video_path):
     if video_file.state.name != "ACTIVE":
         raise RuntimeError(f"Gemini video processing ended in state {video_file.state.name}")
     logger.info("Gemini video processing completed in %.1f seconds", time.perf_counter() - stage_started)
-
 
     prompt = f"""
 You are an expert short-form video editor.
@@ -84,7 +85,6 @@ Look for:
 - moments that would make someone stop scrolling
 
 For each moment return:
-
 - start time in seconds
 - end time in seconds
 - why this moment is interesting
@@ -93,14 +93,16 @@ Rules:
 - Do not include boring introductions
 - Do not include greetings
 - Do not include dead space
-- Keep clips between 30 and 60 seconds
+- Keep clips between 30 and 60 seconds when the source duration permits
 - Choose only the strongest moments
 - ALL start/end times MUST be within 0 and {duration:.1f} seconds
 - start MUST be strictly less than end
+- Return a JSON array only; do not include markdown or commentary
+- Every array item MUST contain exactly: start, end, reason
+- start and end MUST be JSON numbers, not strings
+- reason MUST be a non-empty string
 
-Return ONLY valid JSON.
-
-Format:
+Return ONLY valid JSON in this format:
 
 [
   {{
@@ -117,17 +119,9 @@ Format:
     response = await run_blocking(
         client.models.generate_content,
         model="gemini-2.5-flash",
-        contents=[
-            video_file,
-            prompt
-        ]
+        contents=[video_file, prompt],
     )
     logger.info("Gemini moment analysis completed in %.1f seconds", time.perf_counter() - stage_started)
 
-    result = response.text
-
-    refined_result = result.replace("```json", "").replace("```", "").strip()
-
-    moments = json.loads(refined_result)
-
+    moments = parse_moments(response.text, duration)
     yield ("result", moments)
