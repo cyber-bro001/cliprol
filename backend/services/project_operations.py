@@ -1,6 +1,6 @@
-"""Request-lifetime exclusion for the current single-process MVP server.
+"""Prevent overlapping operations for one project in the single-process MVP.
 
-Multi-worker deployments need a database-backed claim before enabling writes.
+Run one backend worker while this process-local guard is the concurrency boundary.
 """
 from contextlib import contextmanager
 from threading import Lock
