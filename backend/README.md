@@ -134,3 +134,12 @@ Every implementation pass that introduces dependencies must report:
 Before handoff, verify dependency consistency using a clean install where
 possible: `python -m pip install -r backend/requirements.txt` for the backend
 and `npm ci` in `frontend/` for the frontend. Then run the relevant tests.
+
+
+## Processing concurrency
+
+The current MVP uses a process-local per-project lock to prevent two requests
+from processing or deleting the same project at the same time. Run the backend
+as a single worker while this guard is in use. Multiple backend worker
+processes do not share this lock; move to a database-backed claim only when
+multi-worker processing is introduced.
