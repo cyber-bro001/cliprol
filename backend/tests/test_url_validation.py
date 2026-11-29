@@ -1,10 +1,12 @@
 import unittest
+from unittest.mock import patch
 
+from downloader.sources import VideoSource
 from downloader.url_validation import validate_video_url
 
 
 class ValidateVideoUrlTests(unittest.TestCase):
-    def test_accepts_supported_youtube_hosts(self):
+    def test_accepts_registered_youtube_hosts(self):
         urls = (
             "https://www.youtube.com/watch?v=video-id",
             "https://youtube.com/watch?v=video-id",
@@ -15,13 +17,25 @@ class ValidateVideoUrlTests(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertEqual(validate_video_url(url), url)
 
+    def test_accepts_a_new_provider_without_changing_the_validator(self):
+        future_provider = VideoSource(
+            key="example_video",
+            hosts=frozenset({"video.example"}),
+        )
+        with patch(
+            "downloader.url_validation.find_video_source",
+            return_value=future_provider,
+        ):
+            url = "https://video.example/watch/123"
+            self.assertEqual(validate_video_url(url), url)
+
     def test_rejects_non_http_protocols(self):
         for url in ("file:///etc/passwd", "ftp://youtube.com/video", "javascript:alert(1)"):
             with self.subTest(url=url):
                 with self.assertRaises(ValueError):
                     validate_video_url(url)
 
-    def test_rejects_untrusted_hosts_and_lookalikes(self):
+    def test_rejects_unregistered_hosts_and_lookalikes(self):
         urls = (
             "https://example.com/video",
             "https://youtube.com.evil.example/video",
