@@ -16,6 +16,8 @@ VITE_API_BASE_URL=http://127.0.0.1:8000
 `VITE_API_BASE_URL` is optional when the backend is available at
 `http://127.0.0.1:8000`. Only use a Supabase publishable/anon key in frontend
 configuration; never put a service-role or secret key in a `VITE_` variable.
+The app validates that both required values are present and that the project URL
+is an absolute HTTP(S) URL before creating the Supabase client.
 
 In Supabase Auth, allow the frontend URL (for local development,
 `http://localhost:5173/login`) as a redirect URL. Google sign-in also requires
