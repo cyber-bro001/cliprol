@@ -53,7 +53,7 @@ const DashboardProjects = () => {
 
   return <div className="mx-auto max-w-5xl px-4 sm:px-0">
     <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
-      <div><h1 className="mb-1 text-2xl font-semibold tracking-tight">Projects</h1><p className="text-sm text-[var(--color-text-muted)]">Your completed video projects.</p></div>
+      <div><h1 className="mb-1 text-2xl font-semibold tracking-tight">Projects</h1><p className="text-sm text-[var(--color-text-muted)]">Your video projects and their current status.</p></div>
       <div className="flex gap-3">
         <button className={actionClass} disabled={!current || deleting} onClick={() => setRefresh((value) => value + 1)}>Refresh</button>
         <Link className={actionClass} to="/dashboard/new-project">New Project</Link>
@@ -66,7 +66,7 @@ const DashboardProjects = () => {
       </div>
     ) : current.projects.length === 0 ? (
       <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--color-border)] p-8 text-center sm:p-16">
-        <h2 className="font-medium">No completed projects yet</h2>
+        <h2 className="font-medium">No projects yet</h2>
         <p className="mt-2 text-sm text-[var(--color-text-muted)]">Create a new project to process your first video.</p>
       </div>
     ) : <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
