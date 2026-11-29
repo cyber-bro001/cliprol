@@ -55,23 +55,33 @@ async def process_url_video(url: str, user_id: str, project_id: str, *, client=N
         yield ('error', {'message': 'This project is already being processed.'})
 
 
-def save_uploaded_source(source: BinaryIO, folder: str, filename: str) -> str:
-    """Copy in bounded chunks; preserve only a safe extension, never a client path."""
+def save_uploaded_source(
+    source: BinaryIO, folder: str, filename: str, *, max_bytes: int | None = None
+) -> str:
+    """Copy in bounded chunks and enforce the byte limit even without Content-Length."""
     suffix = Path(filename).suffix.lower()
     if len(suffix) > 16 or not suffix[1:].isalnum():
         suffix = ""
     path = os.path.join(folder, f"source{suffix}")
     source.seek(0)
+    copied = 0
     with open(path, "wb") as destination:
-        shutil.copyfileobj(source, destination, length=1024 * 1024)
-    if os.path.getsize(path) == 0:
+        while True:
+            chunk = source.read(1024 * 1024)
+            if not chunk:
+                break
+            copied += len(chunk)
+            if max_bytes is not None and copied > max_bytes:
+                raise ValueError("Uploaded video exceeds the size limit")
+            destination.write(chunk)
+    if copied == 0:
         raise ValueError("Uploaded video is empty")
     return path
 
 
 async def process_uploaded_video(
     source: BinaryIO, user_id: str, project_id: str, filename: str = "source.mp4",
-    *, client=None,
+    *, client=None, max_upload_bytes: int | None = None,
 ) -> AsyncIterator[ProcessingEvent]:
     try:
         with project_operation(project_id):
@@ -81,7 +91,10 @@ async def process_uploaded_video(
                 yield ('error', {'message': 'This project could not be started. Check Projects before starting a new project.'})
                 return
             async with aclosing(_process_video(
-                lambda folder: (save_uploaded_source(source, folder, filename), readable_upload_title(filename)),
+                lambda folder: (
+                    save_uploaded_source(source, folder, filename, max_bytes=max_upload_bytes),
+                    readable_upload_title(filename),
+                ),
                 user_id, project_id, "Failed to save the uploaded video.",
                 source_progress_message="Saving uploaded video",
                 client=client,
