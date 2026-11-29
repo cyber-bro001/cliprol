@@ -9,6 +9,8 @@ import ProcessingPage from "./pages/ProcessingPage";
 import ResultsPage from "./pages/ResultsPage";
 import LoginPage from "./pages/authpage/LoginPage";
 import SignupPage from "./pages/authpage/SignupPage";
+import ForgotPasswordPage from "./pages/authpage/ForgotPassword";
+import ResetPasswordPage from "./pages/authpage/ResetPassword";
 import NotFound from "./pages/NotFound";
 
 import DashboardLayout from "./layouts/DashboardLayout";
@@ -51,6 +53,8 @@ const App = () => {
               </PublicRoute>
             }
           />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
 
           {/* Protected routes — redirect to login if not logged in */}
 
