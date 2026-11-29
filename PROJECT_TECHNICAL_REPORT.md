@@ -824,3 +824,49 @@ could reach client initialization without a clear configuration error.
 
 - F-04 — frontend Supabase environment validation: implementation added;
   local build/test verification pending.
+
+
+## 27. Backend video URL allowlist (2026-11-29)
+
+### Finding
+
+The browser restricts input to supported YouTube hosts, but the FastAPI
+`ProcessRequest` previously accepted any string URL. A caller could bypass the
+frontend and submit arbitrary protocols or hosts to yt-dlp, creating an
+unnecessary server-side request forgery (SSRF) and local-resource access
+boundary.
+
+### Changes made
+
+- Added a dedicated backend URL validator with an explicit allowlist matching
+  the current frontend platform configuration: `youtube.com`,
+  `www.youtube.com`, `m.youtube.com`, and `youtu.be`.
+- Restricted protocols to HTTP and HTTPS.
+- Rejected embedded URL credentials, nonstandard ports, control/whitespace
+  characters, unsupported hosts, and links without a video path.
+- Wired validation into the Pydantic request model so invalid requests are
+  rejected with HTTP 422 before processing starts.
+- Added unit tests for allowed hosts and rejected protocol/host/credential/port
+  cases.
+
+### Files changed
+
+- `backend/downloader/url_validation.py` (new)
+- `backend/routes/processing.py`
+- `backend/tests/test_url_validation.py` (new)
+- `PROJECT_TECHNICAL_REPORT.md`
+
+### Verification status and limitation
+
+- The code and tests were committed to the isolated security-hardening branch.
+- The test suite has not yet been executed in the user's local environment.
+- This is an application-layer allowlist, not a complete network egress
+  firewall. Production deployment should also restrict outbound network access
+  where feasible. yt-dlp follows redirects and retrieves media from platform
+  CDNs, so a hostname allowlist alone is not a substitute for infrastructure
+  egress controls.
+
+### Audit register update
+
+- F-05 — backend URL validation / SSRF boundary: application-layer allowlist
+  implemented; tests and deployment egress controls remain to be verified.
