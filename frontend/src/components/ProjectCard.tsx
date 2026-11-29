@@ -45,11 +45,11 @@ export default function ProjectCard({ project, thumbnail, onDelete }: Props) {
     <div className="p-4">
       <div className="flex items-start justify-between gap-2">
         <Link to={href} title={title} className="min-w-0 truncate text-sm font-medium hover:underline">{title}</Link>
-        {project.status !== "processing" && <details ref={menu} className="relative shrink-0">
+        <details ref={menu} className="relative shrink-0">
           <summary aria-label={`Project menu for ${title}`} className="cursor-pointer list-none px-2 leading-5">⋮</summary>
           <button className="absolute right-0 z-10 mt-1 w-36 rounded border border-[var(--color-border)] bg-[var(--color-surface2)] p-3 text-left text-sm text-red-400"
             onClick={() => { if (menu.current) menu.current.open = false; setConfirming(true); }}>Delete Project</button>
-        </details>}
+        </details>
       </div>
       <p className="mt-2 text-xs text-[var(--color-text-muted)]">Status: {project.status === "done" ? "Completed" : project.status === "error" ? "Failed" : "Processing"}</p>
       {project.status === "done" && <p className="mt-1 text-xs text-[var(--color-text-muted)]">{project.clip_count ?? 0} {(project.clip_count ?? 0) === 1 ? "clip" : "clips"}</p>}
