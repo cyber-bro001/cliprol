@@ -927,3 +927,36 @@ careful handling and deployment-level outbound network restrictions.
 - F-05 — backend URL validation / SSRF boundary: generic validation now uses a
   provider registry; YouTube remains the only enabled source; tests and
   deployment egress controls remain to be verified.
+
+
+## 29. Frontend provider registry alignment (2026-11-29)
+
+The frontend previously typed the provider list as a one-member union
+(`"youtube"`) and declared it as a `Record` of that type. This made adding a
+provider require editing the type and configuration separately.
+
+- Changed the frontend provider configuration to a const registry whose keys
+  define the `VideoPlatform` type automatically.
+- Kept host matching data-driven, with normalized hostname matching.
+- Extended frontend URL checks to reject embedded credentials, custom ports,
+  and URLs without a video path, matching the backend's basic policy.
+- Added focused frontend tests for supported URLs and unsafe/unsupported cases.
+- Documented that frontend configuration is for user experience only; backend
+  validation remains authoritative.
+
+The backend and frontend registries are intentionally separate because the
+browser must validate locally without relying on an API call. When a provider is
+enabled, both registries must be updated together. The backend registry is the
+security authority. A future shared provider manifest could remove this
+duplication if the project adopts a cross-language configuration format.
+
+Files changed:
+- `frontend/src/lib/platforms/platforms.ts`
+- `frontend/src/lib/platforms/detectPlatform.ts`
+- `frontend/src/lib/platforms/validateUrl.ts`
+- `frontend/tests/video-url-validation.test.ts` (new)
+- `PROJECT_TECHNICAL_REPORT.md`
+
+Verification: frontend tests were added but have not yet been run. YouTube
+remains the only enabled provider; this refactor prepares the extension point
+without claiming support for other providers.
