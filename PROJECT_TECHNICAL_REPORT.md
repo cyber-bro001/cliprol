@@ -1076,3 +1076,75 @@ implementation.
 
 No dependency manifest changes were necessary in this pass because no new
 third-party package was introduced.
+
+
+## 32. Strict Gemini moment response validation (2026-11-29)
+
+### Finding
+
+The detector previously removed Markdown fences with string replacement and
+passed the remaining text directly to `json.loads`. JSON syntax validation
+alone does not establish that the result is a non-empty list of usable clip
+moments. The processing service then assumed each item had valid `start`,
+`end`, and `reason` fields, allowing malformed model output to fail later
+during clip rendering.
+
+### Design and separation of concerns
+
+- `detector.py` remains responsible for Gemini upload, polling, prompting,
+  generation, and progress events.
+- `moment_schema.py` defines the strict Pydantic model for one detected
+  moment.
+- `moment_validation.py` owns JSON extraction, parsing, schema validation,
+  and source-duration checks.
+- `test_moment_validation.py` covers the validation boundary independently
+  from Gemini and media processing.
+
+### Validation rules
+
+- Response text must be present and contain valid JSON.
+- Top-level data must be a non-empty JSON array.
+- Every item must contain exactly `start`, `end`, and `reason`.
+- Timestamps must be numeric, finite, non-negative, and ordered
+  (`start < end`).
+- End timestamps must not exceed the source video's measured duration.
+- Reasons must be strings containing non-whitespace text.
+- If any moment is invalid, the entire response is rejected rather than
+  silently dropping items and returning a partial, potentially misleading
+  result.
+- A single complete Markdown JSON fence is accepted for compatibility;
+  arbitrary surrounding prose is not.
+
+The existing clip editor still applies whole-second boundaries and may skip
+ranges that become invalid after rounding. This validator does not impose a
+minimum 30-second duration; the prompt requests 30–60 second clips when the
+source permits, while validation remains focused on safe, structurally valid
+time ranges.
+
+### Files changed
+
+- `backend/detector/detector.py`
+- `backend/detector/moment_schema.py` (new)
+- `backend/detector/moment_validation.py` (new)
+- `backend/tests/test_moment_validation.py` (new)
+- `PROJECT_TECHNICAL_REPORT.md`
+
+### Dependencies
+
+No new dependency was added. The implementation uses Pydantic already pinned
+in `backend/requirements.txt`, plus Python standard-library JSON, regular
+expressions, and math functionality.
+
+### Verification status
+
+- GitHub accepted the four implementation/test file changes on
+  `codex/security-hardening`.
+- Source files have not yet been executed in the user's local environment.
+  The new focused unit tests and complete backend suite still need to run.
+- No live Gemini request or video-processing job was run as part of this
+  change.
+
+### Audit register update
+
+- F-06 — strict Gemini response validation: implemented; focused and full
+  backend test execution pending.
