@@ -784,3 +784,43 @@ used by the frontend.
   and runtime verification pending.
 - F-02 — backend environment validation: required-variable validation added;
   URL/key validity against the live Supabase project remains to be verified.
+
+
+## 26. Frontend Supabase environment validation (2026-11-29)
+
+### Context
+
+The frontend Supabase client previously used TypeScript type assertions for
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Type assertions do not
+validate runtime values, so missing or malformed environment configuration
+could reach client initialization without a clear configuration error.
+
+### Changes made
+
+- Added explicit non-empty runtime checks for both required frontend variables.
+- Added absolute URL parsing and HTTP/HTTPS protocol validation for
+  `VITE_SUPABASE_URL`.
+- Kept the browser client on the public publishable/anon key; no privileged key
+  is introduced into frontend code.
+- Updated `frontend/README.md` to document the validation behavior.
+
+### Files changed
+
+- `frontend/src/lib/supabase/supabaseClient.ts`
+- `frontend/README.md`
+- `PROJECT_TECHNICAL_REPORT.md`
+
+### Verification status
+
+- Changes were written to the isolated `codex/security-hardening` branch.
+- Frontend build, TypeScript, lint, and test commands have not yet been run in
+  the user's local environment. The validation is implemented but awaiting
+  runtime/build verification.
+- Required local configuration remains `VITE_SUPABASE_URL` and
+  `VITE_SUPABASE_ANON_KEY` in `frontend/.env`. The key must be publishable/anon,
+  never a service-role or secret key.
+
+### Audit register update
+
+- F-04 — frontend Supabase environment validation: implementation added;
+  local build/test verification pending.
