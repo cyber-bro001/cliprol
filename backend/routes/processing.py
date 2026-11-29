@@ -6,9 +6,10 @@ from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from helpers.sse import stream_sse_events
+from downloader.url_validation import validate_video_url
 from services.processing_service import process_uploaded_video, process_url_video
 from services.http_errors import authentication_http_error
 from services.project_service import (
@@ -26,6 +27,11 @@ MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(3 * 1024 * 1024 * 1024)
 class ProcessRequest(BaseModel):
     url: str
     project_id: UUID
+
+    @field_validator("url")
+    @classmethod
+    def validate_source_url(cls, value: str) -> str:
+        return validate_video_url(value)
 
 
 def sse_response(events):
