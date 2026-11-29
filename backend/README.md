@@ -70,3 +70,18 @@ hosts are `youtube.com`, `www.youtube.com`, `m.youtube.com`, and
 `youtu.be`; only HTTP(S) links are accepted. Other hosts, embedded URL
 credentials, nonstandard ports, and links without a video path are rejected.
 This server-side check is required even though the frontend validates input.
+
+
+## Remote video source registry
+
+Remote URL validation is provider-agnostic. The backend keeps the explicitly
+supported providers and their approved hostnames in
+`downloader/sources.py`; the shared validator applies protocol, host,
+credential, port, and path checks independently of any one provider.
+
+YouTube is currently the only registered source. To add another provider,
+register its provider key and approved hostnames, then verify that the downloader
+supports its URLs and media behavior before enabling it. If its download flow
+differs, implement a provider-specific downloader adapter rather than adding
+provider branches to the API route. Registering a hostname alone does not
+guarantee extractor support or override provider terms.
