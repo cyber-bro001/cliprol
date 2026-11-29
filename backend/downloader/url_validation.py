@@ -1,21 +1,15 @@
-"""Server-side validation for supported remote video source URLs."""
+"""Provider-agnostic validation for remote video source URLs."""
 
 from urllib.parse import urlsplit
 
-
-ALLOWED_VIDEO_HOSTS = frozenset({
-    "youtube.com",
-    "www.youtube.com",
-    "m.youtube.com",
-    "youtu.be",
-})
+from downloader.sources import VideoSource, find_video_source
 
 
 def validate_video_url(value: str) -> str:
-    """Accept only HTTP(S) URLs on explicitly supported YouTube hostnames.
+    """Validate URL safety and require a host registered to a video provider.
 
-    The frontend performs the same product-level platform check, but the
-    backend repeats it because API requests can bypass browser validation.
+    Provider hostnames live in downloader.sources. Adding another supported
+    provider therefore does not require changing this validation function.
     """
     if not isinstance(value, str) or not value:
         raise ValueError("A video URL is required.")
@@ -33,8 +27,8 @@ def validate_video_url(value: str) -> str:
     if parsed.scheme.lower() not in {"http", "https"}:
         raise ValueError("Only HTTP and HTTPS video URLs are supported.")
 
-    if not hostname or hostname.lower() not in ALLOWED_VIDEO_HOSTS:
-        raise ValueError("Unsupported video platform.")
+    if not hostname or find_video_source(hostname) is None:
+        raise ValueError("Unsupported video source.")
 
     if parsed.username is not None or parsed.password is not None:
         raise ValueError("Video URLs must not contain embedded credentials.")
@@ -44,6 +38,6 @@ def validate_video_url(value: str) -> str:
         raise ValueError("Custom ports are not supported for video URLs.")
 
     if not parsed.path or parsed.path == "/":
-        raise ValueError("Please provide a link to a specific YouTube video.")
+        raise ValueError("Please provide a link to a specific video.")
 
     return value
