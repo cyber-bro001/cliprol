@@ -85,3 +85,24 @@ supports its URLs and media behavior before enabling it. If its download flow
 differs, implement a provider-specific downloader adapter rather than adding
 provider branches to the API route. Registering a hostname alone does not
 guarantee extractor support or override provider terms.
+
+
+## Application configuration
+
+Backend configuration is centralized in `settings.py`. It validates Supabase
+credentials and URL, CORS origins, and upload-size limits at startup.
+
+Set `CORS_ORIGINS` to a comma-separated list of exact frontend origins in the
+backend environment, for example:
+
+```env
+CORS_ORIGINS=https://your-frontend.example,http://localhost:5173
+MAX_UPLOAD_BYTES=3221225472
+```
+
+When `CORS_ORIGINS` is omitted, only `http://localhost:5173` is allowed as a
+local-development default. Production deployments must explicitly configure
+their frontend origin(s). Do not use wildcard origins with credentials.
+
+`MAX_UPLOAD_BYTES` must be a positive integer. The same centralized setting is
+used by the upload route and the application-level Content-Length middleware.
