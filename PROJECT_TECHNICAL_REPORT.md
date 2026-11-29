@@ -1204,3 +1204,88 @@ No new dependency. Tests use Python standard-library `unittest`, `tempfile`,
 
 - F-07 — missing/oversized/empty upload lifecycle: implemented; focused and
   route-level test execution pending.
+
+
+## 34. Project history, safe cleanup, password recovery, and processing copy (2026-11-29)
+
+### F-03 — duplicate project operations
+
+- Kept the existing per-project process-local lock as the concurrency guard for
+  the current single-process MVP. It rejects a second processing/deletion
+  operation for the same project, permits unrelated projects, and releases the
+  lock even when an operation raises.
+- Added focused unit tests for those three behaviors.
+- Documented the deployment constraint: run one backend worker while this
+  process-local lock is the concurrency boundary. It does not coordinate
+  multiple worker processes; no database claim, heartbeat, scheduler, or new
+  dependency was added.
+
+### F-09 — failed and interrupted projects remain accessible
+
+- Removed the completed-only filter from the user's project-history query.
+- The dashboard now shows each owned project with its status: Completed,
+  Failed, or Processing.
+- Failed and interrupted projects can be deleted from the dashboard. The
+  backend serializes deletion with processing through the existing per-project
+  lock, then uses the existing ownership-checked Storage-first cleanup.
+- A project left in `processing` after a process crash is visible and can be
+  deleted; this change does not automatically infer that a long-running job
+  has failed or restart it. Upload retries still require the user to select
+  the source file again because the original upload is not persisted for
+  resumption.
+
+### F-08 — password recovery route
+
+- Added a forgot-password page that calls Supabase
+  `resetPasswordForEmail` and redirects the email link to
+  `/reset-password`.
+- Added the reset-password page, which validates matching passwords and calls
+  Supabase `updateUser`.
+- Registered both routes and changed the login link to client-side navigation.
+- Supabase Auth must allow the deployed frontend origin and
+  `/reset-password` redirect URL in its URL configuration for email recovery
+  to complete.
+
+### F-11 — processing time expectation
+
+- Replaced the fixed “less than a minute” claim with neutral copy explaining
+  that processing time depends on video length and source.
+
+### Files changed
+
+- `backend/services/project_operations.py`
+- `backend/routes/projects.py`
+- `backend/tests/test_project_operations.py` (new)
+- `backend/README.md`
+- `frontend/src/lib/supabase/project.ts`
+- `frontend/src/pages/dashboard/DashboardProjects.tsx`
+- `frontend/src/components/ProjectCard.tsx`
+- `frontend/src/pages/authpage/ForgotPassword.tsx` (new)
+- `frontend/src/pages/authpage/ResetPassword.tsx` (new)
+- `frontend/src/App.tsx`
+- `frontend/src/pages/authpage/LoginPage.tsx`
+- `frontend/src/components/ProcessingState.tsx`
+- `PROJECT_TECHNICAL_REPORT.md`
+
+### Dependencies and verification
+
+- No new dependencies were introduced.
+- Focused tests were added for the per-project lock. They have not been run
+  against the repository in a local Python environment.
+- The frontend build, TypeScript check, lint, and tests have not been run.
+- Password recovery has not been verified against the live Supabase project's
+  email template, SMTP configuration, and allowed redirect URLs.
+- GitHub source updates were read back for review. GitHub source editing is not
+  equivalent to executing the application or test suite.
+
+### Audit register update
+
+- F-03 — duplicate operations: current single-process lock retained and tested
+  in source; runtime tests pending; multi-worker operation remains unsupported.
+- F-08 — forgot-password route: request and completion pages implemented;
+  live Supabase email/redirect verification pending.
+- F-09 — failed/interrupted project visibility and cleanup: implemented;
+  local UI/backend integration verification pending; automatic crash-state
+  classification is intentionally not included.
+- F-11 — unrealistic processing-time message: corrected; visual verification
+  pending.
