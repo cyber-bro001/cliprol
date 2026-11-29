@@ -960,3 +960,64 @@ Files changed:
 Verification: frontend tests were added but have not yet been run. YouTube
 remains the only enabled provider; this refactor prepares the extension point
 without claiming support for other providers.
+
+
+## 30. Centralized backend settings and configurable CORS (2026-11-29)
+
+### Findings addressed
+
+- F-02: backend environment validation was previously split between
+  `supabase_client.py` and route-level environment reads. It checked for
+  missing key variables but did not validate the Supabase URL or reliably
+  distinguish legacy JWT roles.
+- F-10: `main.py` contained hardcoded development CORS origins.
+- Separation of concerns: upload-size configuration was defined in the
+  processing HTTP route even though application middleware also consumed it.
+
+### Changes made
+
+- Added `backend/settings.py` as the single backend configuration boundary.
+- Centralized required environment lookup, Supabase URL validation, Supabase
+  key-type sanity checks, CORS origin parsing, and upload-size parsing.
+- Added support for modern Supabase key prefixes and legacy JWT role claims
+  (`service_role` and `anon`) as startup configuration checks. JWT claims are
+  decoded only for configuration sanity; this is not token authentication.
+- Moved CORS origins to `CORS_ORIGINS`, parsed as a comma-separated list of
+  exact HTTP(S) origins. The local default is only
+  `http://localhost:5173`; production must explicitly configure its frontend
+  origin(s).
+- Moved upload-size configuration out of the processing route. Both the route
+  and middleware now consume the centralized setting.
+- Simplified `supabase_client.py` so it consumes validated settings and owns
+  only Supabase client construction and token operations.
+- Added focused settings tests and documented configuration in the backend
+  README.
+
+### Files changed
+
+- `backend/settings.py` (new)
+- `backend/supabase_folder/supabase_client.py`
+- `backend/main.py`
+- `backend/routes/processing.py`
+- `backend/tests/test_settings.py` (new)
+- `backend/README.md`
+- `PROJECT_TECHNICAL_REPORT.md`
+
+### Verification status
+
+- Source and test files were written to the isolated branch.
+- Tests have not yet been run in the project environment.
+- Production must set `CORS_ORIGINS` to the actual frontend origin(s), and the
+  actual backend Supabase credentials must be corrected before startup.
+- The legacy JWT role check reads an unverified claim solely to detect obvious
+  key mix-ups. Supabase signature verification remains the responsibility of
+  Supabase Auth.
+
+### Audit register update
+
+- F-02 — backend environment validation: centralized validation implemented;
+  local startup/test verification pending.
+- F-10 — configurable CORS: implemented using `CORS_ORIGINS`; deployment
+  configuration remains pending.
+- Separation of concerns: backend configuration moved out of route and
+  application entrypoint literals into `settings.py`.
