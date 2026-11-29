@@ -1021,3 +1021,58 @@ without claiming support for other providers.
   configuration remains pending.
 - Separation of concerns: backend configuration moved out of route and
   application entrypoint literals into `settings.py`.
+
+
+## 31. Dependency declaration and reproducible test policy (2026-11-29)
+
+### Decision
+
+A repository-wide dependency rule has been established: no new third-party
+package may be introduced into application or test code without updating the
+appropriate dependency manifest in the same change.
+
+### Backend rule
+
+- Declare every new third-party Python package in
+  `backend/requirements.txt` with an explicit pinned version.
+- Include packages used only by tests.
+- Do not list Python standard-library modules as dependencies.
+- Before adding a package, check whether the capability is already available
+  from the standard library or an existing direct dependency.
+- Prefer direct declaration for packages imported by project code, rather than
+  relying on an incidental transitive installation.
+
+### Frontend rule
+
+- Declare runtime packages in `frontend/package.json` under dependencies.
+- Declare test/build-only packages under devDependencies.
+- Regenerate and commit `frontend/package-lock.json` using npm; do not edit
+  lockfile entries manually.
+
+### Verification and reporting
+
+- For backend dependency changes, verify installation from
+  `backend/requirements.txt` in a clean environment and run the relevant tests.
+- For frontend dependency changes, verify with `npm ci` and run the relevant
+  test/build commands.
+- Every change report must identify each new package, version, purpose, usage
+  location, dependency category, and verification result.
+
+### Current pass review
+
+The recent settings and URL-registry changes use Python standard-library
+modules including `base64`, `json`, `os`, `dataclasses`, `urllib.parse`,
+and `unittest`. They do not require new third-party packages.
+The frontend URL tests use Vitest, which is already declared in
+`frontend/package.json` and `frontend/package-lock.json`.
+The existing backend dependencies already include `python-dotenv`,
+`pydantic`, `fastapi`, and `supabase`, which are used by the current
+implementation.
+
+### Files changed
+
+- `backend/README.md`
+- `PROJECT_TECHNICAL_REPORT.md`
+
+No dependency manifest changes were necessary in this pass because no new
+third-party package was introduced.
