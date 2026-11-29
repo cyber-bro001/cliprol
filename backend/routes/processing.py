@@ -4,7 +4,6 @@ from contextlib import aclosing
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
-from services.project_service import update_project_status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, field_validator
 
@@ -14,6 +13,7 @@ from services.processing_service import process_uploaded_video, process_url_vide
 from services.http_errors import authentication_http_error
 from services.project_service import (
     ProjectStateConflictError,
+    update_project_status,
     ProjectUnavailableError,
     get_authorized_project_user,
 )
@@ -100,7 +100,8 @@ async def process_upload(
     async def events():
         try:
             async with aclosing(process_uploaded_video(
-                file.file, user.id, project_id, file.filename or "source.mp4", client=client
+                file.file, user.id, project_id, file.filename or "source.mp4", client=client,
+                max_upload_bytes=settings.max_upload_bytes,
             )) as processing:
                 async for event in processing:
                     yield event
