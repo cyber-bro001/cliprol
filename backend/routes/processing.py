@@ -4,6 +4,7 @@ from contextlib import aclosing
 from uuid import UUID
 
 from fastapi import APIRouter, File, Form, Header, HTTPException, UploadFile
+from services.project_service import update_project_status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, field_validator
 
@@ -78,19 +79,23 @@ async def process_video(request: ProcessRequest, authorization: str = Header(...
 
 @router.post("/upload-video")
 async def process_upload(
-    file: UploadFile = File(...),
+    file: UploadFile | None = File(None),
     project_id: UUID = Form(...),
     authorization: str = Header(...),
 ):
     project_id = str(project_id)
+    user, client = authorize_processing_project(authorization, project_id)
+
+    # Reject input only after ownership is verified, then close the project
+    # lifecycle so an invalid upload cannot remain stuck in "processing".
+    if file is None:
+        update_project_status(project_id, user.id, "error", client=client)
+        raise HTTPException(422, "An uploaded video file is required.")
+
     if file.size is not None and file.size > settings.max_upload_bytes:
         await file.close()
+        update_project_status(project_id, user.id, "error", client=client)
         raise HTTPException(413, "Uploaded video exceeds the size limit.")
-    try:
-        user, client = authorize_processing_project(authorization, project_id)
-    except HTTPException:
-        await file.close()
-        raise
 
     async def events():
         try:
