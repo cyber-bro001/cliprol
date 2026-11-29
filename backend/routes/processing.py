@@ -1,6 +1,5 @@
 """HTTP routes for video processing."""
 
-import os
 from contextlib import aclosing
 from uuid import UUID
 
@@ -18,10 +17,10 @@ from services.project_service import (
     get_authorized_project_user,
 )
 from supabase_folder.supabase_client import create_user_client
+from settings import settings
 
 router = APIRouter()
 SSE_HEADERS = {"Cache-Control": "no-cache"}
-MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(3 * 1024 * 1024 * 1024)))
 
 
 class ProcessRequest(BaseModel):
@@ -84,7 +83,7 @@ async def process_upload(
     authorization: str = Header(...),
 ):
     project_id = str(project_id)
-    if file.size is not None and file.size > MAX_UPLOAD_BYTES:
+    if file.size is not None and file.size > settings.max_upload_bytes:
         await file.close()
         raise HTTPException(413, "Uploaded video exceeds the size limit.")
     try:
