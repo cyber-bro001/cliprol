@@ -106,3 +106,31 @@ their frontend origin(s). Do not use wildcard origins with credentials.
 
 `MAX_UPLOAD_BYTES` must be a positive integer. The same centralized setting is
 used by the upload route and the application-level Content-Length middleware.
+
+
+## Dependency management rule
+
+Every new third-party dependency introduced by backend code or tests must be
+declared in `backend/requirements.txt` with an explicit version before the
+change is considered complete. This includes packages imported only by tests.
+Do not add Python standard-library modules (for example `json`, `unittest`,
+`dataclasses`, or `urllib`) to the requirements file.
+
+Before adding a package, check whether the required functionality is already
+provided by Python, an existing direct dependency, or an existing transitive
+dependency that the project intentionally relies on. Prefer declaring a
+package directly when application code imports it, even if it is currently
+installed transitively.
+
+For frontend dependencies, update `frontend/package.json` and regenerate
+`frontend/package-lock.json` with npm. Do not hand-edit the lockfile.
+
+Every implementation pass that introduces dependencies must report:
+- the package and pinned version;
+- why it is required and where it is used;
+- whether it is a runtime or test/development dependency;
+- the installation and verification commands.
+
+Before handoff, verify dependency consistency using a clean install where
+possible: `python -m pip install -r backend/requirements.txt` for the backend
+and `npm ci` in `frontend/` for the frontend. Then run the relevant tests.
