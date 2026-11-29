@@ -51,7 +51,6 @@ export async function getUserProjects(userId: string, signal?: AbortSignal): Pro
     .from("projects")
     .select(`${PROJECT_FIELDS},clips(count)`)
     .eq("user_id", userId)
-    .eq("status", "done")
     .order("created_at", { ascending: false })
     .order("id", { ascending: false });
   if (signal) query = query.abortSignal(signal);
