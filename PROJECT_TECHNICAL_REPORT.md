@@ -1148,3 +1148,59 @@ expressions, and math functionality.
 
 - F-06 — strict Gemini response validation: implemented; focused and full
   backend test execution pending.
+
+
+## 33. Upload rejection and missing-file lifecycle handling (2026-11-29)
+
+### Finding
+
+The upload route previously required a multipart file at FastAPI validation time and
+rejected a known oversized upload before entering the processing service. Both
+conditions could leave a project in its provisional `processing` state because
+the processing service's failure/finally handler never ran. Uploads without a
+known Content-Length were also not bounded while being copied to disk.
+
+### Changes made
+
+- Made the multipart file optional at request parsing so the route can handle
+  the missing-file case after authenticating and authorizing the project.
+- For an authorized project, a missing file now transitions the project to
+  `error` and returns HTTP 422.
+- A known oversized upload is closed, transitions the authorized project to
+  `error`, and returns HTTP 413.
+- Authorization failures close any received upload without changing project
+  state.
+- Added streaming byte-count enforcement in `save_uploaded_source`; this
+  protects requests where the framework cannot provide a trustworthy size
+  before processing. The processing service's existing failure/finally path
+  marks the project `error` and cleans the job folder and remote project
+  artifacts.
+- Empty uploads are rejected by the processing service and use the same
+  failure cleanup path.
+- Kept HTTP response handling in the route and upload copying/size enforcement
+  in the processing service.
+
+### Files changed
+
+- `backend/routes/processing.py`
+- `backend/services/processing_service.py`
+- `backend/tests/test_uploaded_source.py` (new)
+- `PROJECT_TECHNICAL_REPORT.md`
+
+### Dependencies
+
+No new dependency. Tests use Python standard-library `unittest`, `tempfile`,
+`io`, and `pathlib`.
+
+### Verification status
+
+- GitHub accepted the implementation and test files on
+  `codex/security-hardening`; the changed files were read back for review.
+- Tests have not yet been executed in the user's local environment.
+- Route-level integration tests for missing and oversized multipart requests
+  and a full processing lifecycle test remain part of the verification pass.
+
+### Audit register update
+
+- F-07 — missing/oversized/empty upload lifecycle: implemented; focused and
+  route-level test execution pending.
