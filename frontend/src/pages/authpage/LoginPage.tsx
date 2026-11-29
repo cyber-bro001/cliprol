@@ -74,9 +74,9 @@ const Login = () => {
               <span className="text-xs text-[var(--color-text-muted)] font-medium tracking-wide uppercase">
                 Password
               </span>
-              <a href="/forgot-password" className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors duration-150">
+              <Link to="/forgot-password" className="text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors duration-150">
                 Forgot password?
-              </a>
+              </Link>
             </div>
             <input
               type="password"
