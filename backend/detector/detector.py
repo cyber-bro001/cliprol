@@ -116,10 +116,22 @@ Return ONLY valid JSON in this format:
     yield ("progress", "Generating the best moments")
 
     stage_started = time.perf_counter()
+    # Keep audio intact while sampling fewer visual frames. The default 1 FPS
+    # produced more than 1M input tokens for a ~60-minute video. At 0.8 FPS,
+    # the same video retains audio and most temporal coverage with a safer
+    # margin below the model's input-token limit.
+    video_part = types.Part(
+        file_data=types.FileData(
+            file_uri=video_file.uri,
+            mime_type=video_file.mime_type,
+        ),
+        video_metadata=types.VideoMetadata(fps=0.8),
+    )
+
     response = await run_blocking(
         client.models.generate_content,
         model="gemini-2.5-flash",
-        contents=[video_file, prompt],
+        contents=[video_part, prompt],
     )
     logger.info("Gemini moment analysis completed in %.1f seconds", time.perf_counter() - stage_started)
 
