@@ -136,6 +136,20 @@ possible: `python -m pip install -r backend/requirements.txt` for the backend
 and `npm ci` in `frontend/` for the frontend. Then run the relevant tests.
 
 
+## Gemini long-video analysis
+
+Gemini video analysis samples visual frames at 0.8 frames per second instead
+of the API default of 1 frame per second. The uploaded source and its audio
+remain unchanged; the lower sampling rate reduces visual input tokens so
+long videos are less likely to exceed the model's input-token limit. Moment
+timestamps still refer to the original video timeline.
+
+This reduces visual token usage but does not guarantee that every video will
+fit: audio and prompt tokens also count toward the model limit. If a future
+source still exceeds the limit, handle that as a separate measured issue
+rather than silently truncating the video.
+
+
 ## Processing concurrency
 
 The current MVP uses a process-local per-project lock to prevent two requests
