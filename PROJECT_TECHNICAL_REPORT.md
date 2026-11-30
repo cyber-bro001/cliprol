@@ -1289,3 +1289,52 @@ No new dependency. Tests use Python standard-library `unittest`, `tempfile`,
   classification is intentionally not included.
 - F-11 — unrealistic processing-time message: corrected; visual verification
   pending.
+
+## 35. Gemini long-video input token reduction (2026-11-30)
+
+### Finding
+
+A 59:46 YouTube video downloaded successfully, but Gemini rejected moment
+generation with HTTP 400 because the request contained 1,055,242 input tokens,
+exceeding the 1,048,576-token limit. The failure occurred after URL extraction,
+download, and audio/video merging; it was not a URL-ingestion or file-size
+failure.
+
+### Change made
+
+- Kept the original uploaded video and its audio intact.
+- Added explicit Gemini VideoMetadata(fps=0.8) to the file-data part sent to
+  gemini-2.5-flash, reducing visual frame sampling from the API default of
+  1 FPS to 0.8 FPS.
+- Kept the existing source-duration measurement, prompt, timestamp validation,
+  and clip extraction unchanged. Gemini timestamps continue to use the
+  original video timeline.
+- Documented the behavior and limitation in backend/README.md.
+
+The change uses the existing pinned google-genai==2.10.0 SDK. Its v2.10.0
+type definitions support Part.video_metadata, VideoMetadata.fps, and
+FileData; no dependency was added.
+
+### Expected effect and limitation
+
+For the reported video, reducing visual sampling by 20% is expected to bring
+the request below the input-token limit, assuming the audio contribution and
+other request tokens remain similar. This is an estimate, not a measured
+Gemini result. Audio and prompt tokens still count, so unusually audio-heavy
+or longer videos may still exceed the limit. The implementation does not
+truncate the source or split the video into separate jobs.
+
+### Verification status
+
+- Updated detector.py on the isolated codex/security-hardening branch.
+- Confirmed the required video metadata fields exist in the exact pinned
+  google-genai v2.10.0 SDK source.
+- Updated the backend README and this technical report.
+- No live Gemini request or local backend test was run from the GitHub
+  integration. The reported 59:46 video must be retried locally to confirm
+  the actual token count and moment-detection result.
+
+### Audit register update
+
+- Long-video Gemini input limit: lower visual frame sampling implemented;
+  live processing verification pending.
