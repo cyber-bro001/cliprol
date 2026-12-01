@@ -73,7 +73,7 @@ You are an expert short-form video editor.
 Analyze this video and identify the most interesting moments
 that should become short clips for social media.
 
-The video is {duration:.1f} seconds long.
+The video is {duration!r} seconds long.
 
 Look for:
 - important moments
@@ -95,7 +95,7 @@ Rules:
 - Do not include dead space
 - Keep clips between 30 and 60 seconds when the source duration permits
 - Choose only the strongest moments
-- ALL start/end times MUST be within 0 and {duration:.1f} seconds
+- ALL start/end times MUST be within 0 and {duration!r} seconds
 - start MUST be strictly less than end
 - Return a JSON array only; do not include markdown or commentary
 - Every array item MUST contain exactly: start, end, reason
