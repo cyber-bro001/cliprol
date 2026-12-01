@@ -55,8 +55,11 @@ def parse_moments(response_text: str | None, duration_seconds: float) -> list[di
 
     for index, moment in enumerate(moments, start=1):
         if moment.end > duration_seconds:
+            excess_seconds = moment.end - duration_seconds
             raise MomentResponseValidationError(
-                f"Moment {index} ends beyond the source video's duration."
+                f"Moment {index} ends at {moment.end:.6f}s, beyond the measured "
+                f"source duration of {duration_seconds:.6f}s "
+                f"(exceeds it by {excess_seconds:.6f}s)."
             )
 
     return [moment.model_dump() for moment in moments]
