@@ -1338,3 +1338,36 @@ truncate the source or split the video into separate jobs.
 
 - Long-video Gemini input limit: lower visual frame sampling implemented;
   live processing verification pending.
+
+## 36. Gemini timestamp duration precision and diagnostics (2026-12-01)
+
+### Finding
+
+The detector measured source duration with MoviePy at full floating-point precision, but formatted the duration to one decimal place in the Gemini prompt. The validator then compared Gemini's returned end timestamps against the original unrounded duration. This created a possible boundary mismatch: Gemini could follow the rounded duration in the prompt and still return an end value slightly greater than the measured duration.
+
+This mismatch was a plausible cause of the reported failures; the actual returned timestamps were not previously recorded, so it was not confirmed as the sole cause.
+
+### Changes made
+
+- Changed both duration references in the Gemini prompt to use Python's full float representation (`{duration!r}`) so the model receives the same measured value used by validation.
+- Improved the out-of-range validation error to report the offending moment number, returned end timestamp, measured source duration, and amount by which the timestamp exceeds it.
+- Added focused tests for diagnostic values and the precision-boundary case.
+- Kept strict validation intact. No timestamps are clamped, rounded, silently discarded, or accepted outside the measured source duration.
+
+### Files changed
+
+- `backend/detector/detector.py`
+- `backend/detector/moment_validation.py`
+- `backend/tests/test_moment_validation.py`
+- `PROJECT_TECHNICAL_REPORT.md`
+
+### Dependencies and verification
+
+- No dependencies added or changed.
+- Changes committed to the isolated `codex/security-hardening` branch.
+- Tests have not been executed in the local project environment, and no live Gemini request was made through the GitHub integration.
+- Retry the affected upload after pulling the branch. If validation fails again, the new exception will expose the exact discrepancy and let us distinguish a small duration-boundary difference from a materially incorrect model timestamp.
+
+### Product scope
+
+This is a targeted reliability fix to the existing video-ingestion and moment-detection workflow. It does not expand Cliprol's scope or change the product direction defined in `Cliprol_Product_Vision.md`. Work should return to the creator-facing video workspace and its editing/export experience once this processing path is verified.
