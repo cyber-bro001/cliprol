@@ -58,8 +58,27 @@ class MomentValidationTests(unittest.TestCase):
         self.assert_invalid('[{"start": 2, "end": 2, "reason": "x"}]')
         self.assert_invalid('[{"start": 3, "end": 2, "reason": "x"}]')
 
-    def test_rejects_end_after_source_duration(self):
-        self.assert_invalid('[{"start": 8, "end": 11, "reason": "x"}]', duration=10)
+    def test_rejects_end_after_source_duration_with_diagnostic_values(self):
+        with self.assertRaisesRegex(
+            MomentResponseValidationError,
+            r"Moment 1 ends at 11\.000000s, beyond the measured "
+            r"source duration of 10\.000000s \(exceeds it by 1\.000000s\)\.",
+        ):
+            parse_moments(
+                '[{"start": 8, "end": 11, "reason": "x"}]',
+                duration=10,
+            )
+
+    def test_prompt_precision_boundary_is_compared_to_measured_duration(self):
+        with self.assertRaisesRegex(
+            MomentResponseValidationError,
+            r"ends at 100\.100000s, beyond the measured source duration "
+            r"of 100\.060000s \(exceeds it by 0\.040000s\)",
+        ):
+            parse_moments(
+                '[{"start": 90, "end": 100.1, "reason": "x"}]',
+                duration=100.06,
+            )
 
     def test_rejects_blank_or_non_string_reason(self):
         self.assert_invalid('[{"start": 1, "end": 2, "reason": "  "}]')
