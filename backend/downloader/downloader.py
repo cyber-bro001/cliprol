@@ -1,5 +1,7 @@
 import yt_dlp
 
+from settings import settings
+
 
 def download_video(url, folder):
 
@@ -16,6 +18,11 @@ def download_video(url, folder):
         "file_access_retries": 3,
         "noplaylist": True,
     }
+
+    # Browser cookies are optional and only read when explicitly configured.
+    # This supports authenticated local downloads without changing public ones.
+    if settings.ytdlp_cookies_from_browser:
+        options["cookiesfrombrowser"] = (settings.ytdlp_cookies_from_browser,)
 
     with yt_dlp.YoutubeDL(options) as ydl:
        info = ydl.extract_info(url, download=True)
