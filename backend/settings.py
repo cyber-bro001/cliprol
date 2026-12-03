@@ -105,6 +105,21 @@ def _parse_cors_origins() -> tuple[str, ...]:
     return tuple(dict.fromkeys(origins))
 
 
+def _parse_ytdlp_cookies_browser() -> str | None:
+    """Return an explicitly configured local browser for yt-dlp cookies."""
+    browser = os.getenv("YTDLP_COOKIES_FROM_BROWSER", "").strip().lower()
+    if not browser:
+        return None
+
+    supported = {"brave", "chrome", "chromium", "edge", "firefox", "opera", "safari", "vivaldi", "whale"}
+    if browser not in supported:
+        choices = ", ".join(sorted(supported))
+        raise RuntimeError(
+            f"YTDLP_COOKIES_FROM_BROWSER must be one of: {choices}."
+        )
+    return browser
+
+
 def _parse_upload_limit() -> int:
     raw_value = os.getenv("MAX_UPLOAD_BYTES", str(3 * 1024 * 1024 * 1024))
     try:
@@ -123,6 +138,7 @@ class Settings:
     supabase_publishable_key: str
     cors_origins: tuple[str, ...]
     max_upload_bytes: int
+    ytdlp_cookies_from_browser: str | None
 
 
 def load_settings() -> Settings:
@@ -138,6 +154,7 @@ def load_settings() -> Settings:
         supabase_publishable_key=publishable_key,
         cors_origins=_parse_cors_origins(),
         max_upload_bytes=_parse_upload_limit(),
+        ytdlp_cookies_from_browser=_parse_ytdlp_cookies_browser(),
     )
 
 
