@@ -54,6 +54,33 @@ yt-dlp --version
 The yt-dlp version should be `2026.8.19`. Direct YouTube downloads and full
 Cliprol YouTube URL processing have been verified with this setup.
 
+## Optional YouTube browser authentication
+
+Public videos continue to download without authentication. For a video that
+requires an account the local backend can optionally ask yt-dlp to read the
+YouTube session from a supported browser profile on the same machine.
+
+Set one browser name in the backend environment:
+
+```env
+YTDLP_COOKIES_FROM_BROWSER=firefox
+```
+
+Supported values are `brave`, `chrome`, `chromium`, `edge`, `firefox`,
+`opera`, `safari`, `vivaldi`, and `whale`. Leave the variable unset to
+disable browser-cookie access. The backend process must run as the OS user
+whose browser profile contains the signed-in YouTube session. Browser cookie
+access can depend on the browser, profile, and desktop keyring configuration;
+close the browser if yt-dlp reports that its cookie database is locked.
+
+This is a local-development option, not per-Cliprol-user authentication. A
+deployed backend cannot read a creator's browser on their device. Do not copy
+your browser cookie database or exported cookies into the repository, shared
+storage, logs, or chat. Browser cookies are sensitive session credentials.
+This setting does not bypass YouTube access controls and cannot grant access
+to private, deleted, or otherwise unavailable videos. Use it only for content
+you are authorized to access and where the platform permits the retrieval.
+
 ## Upload size limit
 
 Uploaded videos are limited to 3 GiB by default. Set `MAX_UPLOAD_BYTES` in the
