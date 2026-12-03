@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from settings import (
     _parse_cors_origins,
+    _parse_ytdlp_cookies_browser,
     _validate_supabase_keys,
     _validate_supabase_url,
 )
@@ -49,6 +50,19 @@ class SettingsValidationTests(unittest.TestCase):
                 _parse_cors_origins(),
                 ("https://cliprol.example", "http://localhost:5173"),
             )
+
+    def test_browser_cookie_source_is_optional(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertIsNone(_parse_ytdlp_cookies_browser())
+
+    def test_accepts_supported_browser_cookie_source(self):
+        with patch.dict("os.environ", {"YTDLP_COOKIES_FROM_BROWSER": "firefox"}):
+            self.assertEqual(_parse_ytdlp_cookies_browser(), "firefox")
+
+    def test_rejects_unknown_browser_cookie_source(self):
+        with patch.dict("os.environ", {"YTDLP_COOKIES_FROM_BROWSER": "unknown"}):
+            with self.assertRaises(RuntimeError):
+                _parse_ytdlp_cookies_browser()
 
     def test_rejects_cors_paths_and_invalid_origins(self):
         with patch.dict("os.environ", {"CORS_ORIGINS": "https://cliprol.example/path"}):
