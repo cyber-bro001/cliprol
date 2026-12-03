@@ -1371,3 +1371,55 @@ This mismatch was a plausible cause of the reported failures; the actual returne
 ### Product scope
 
 This is a targeted reliability fix to the existing video-ingestion and moment-detection workflow. It does not expand Cliprol's scope or change the product direction defined in `Cliprol_Product_Vision.md`. Work should return to the creator-facing video workspace and its editing/export experience once this processing path is verified.
+
+## 37. Optional local YouTube browser authentication (2026-12-03)
+
+### Finding
+
+The reported YouTube URL was recognized successfully by yt-dlp, but YouTube
+refused the download because the video required age verification and the
+request had no authenticated session. This was an authentication requirement,
+not a URL-validation or generic download-retry failure.
+
+### Changes made
+
+- Connected the existing centralized backend setting
+  `YTDLP_COOKIES_FROM_BROWSER` to the yt-dlp downloader.
+- When explicitly configured, the downloader passes yt-dlp's
+  `cookiesfrombrowser` option using the selected browser. When unset, the
+  existing unauthenticated download behavior is unchanged.
+- Added settings tests for the unset, supported-browser, and invalid-browser
+  cases.
+- Documented setup, browser-profile constraints, and credential handling in
+  the backend README.
+
+### Separation of concerns
+
+- `settings.py` validates the optional browser setting and owns environment
+  configuration.
+- `downloader.py` translates that setting into yt-dlp options.
+- The processing route and processing service remain unaware of browser
+  cookies and authentication-source details.
+
+### Scope and security limits
+
+This is a local-development facility: the backend can only read a browser
+profile available to its own operating-system user. It does not provide
+per-Cliprol-user authentication for a deployed service. Browser cookies are
+sensitive session credentials and must not be committed, logged, or shared.
+The change does not bypass YouTube access controls or guarantee access to
+private, deleted, region-restricted, or otherwise unavailable content.
+
+### Dependencies and verification
+
+- No dependency was added or changed; the existing pinned yt-dlp installation
+  provides the browser-cookie option.
+- Added focused configuration tests in
+  `backend/tests/test_settings.py`.
+- Source changes were committed to the isolated
+  `codex/security-hardening` branch.
+- Tests have not been run in the user's local environment. Actual retrieval of
+  the reported age-restricted video remains unverified and depends on the
+  configured browser session and local browser/keyring support.
+- No cookie values or browser profile data were accessed or stored by this
+  implementation.
